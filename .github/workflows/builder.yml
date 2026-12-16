@@ -475,8 +475,46 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Keeps Maven artifacts between runs so a retry does not have to download
+      # everything again, and most runs do not hit the network for dependencies
+      # at all.
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      # GitHub's shared runner IPs are rate limited by Maven Central, which
+      # answers HTTP 429 and aborts Gradle before it compiles anything. The
+      # download is the only part that is flaky, so the step retries when the
+      # log shows a dependency-resolution failure and fails immediately for
+      # anything else, such as a real compile or lint error.
       - name: Build Android Release APK
-        run: flutter build apk --release
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "::group::Attempt $attempt of 3"
+            if flutter build apk --release 2>&1 | tee apk_build.log; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            if ! grep -qE '429|Could not resolve|Could not get resource|Could not download' apk_build.log; then
+              echo "::error::APK build failed for a reason other than a dependency download; not retrying."
+              exit 1
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              break
+            fi
+            echo "::warning::Attempt $attempt failed while downloading dependencies (Maven Central returns HTTP 429 to shared runner IPs); retrying in 30s."
+            sleep 30
+          done
+          echo "::error::APK build failed after 3 attempts."
+          exit 1
 
       - name: Package Android Artifact
         run: |
