@@ -66,6 +66,17 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Same guard as builder.yml, exercised on all three operating systems so
+      # Android toolchain drift is reported long before a release build.
+      - name: Check Android toolchain compatibility
+        shell: bash
+        run: |
+          if [ -f tool/guardrails/check_toolchain.dart ]; then
+            dart run tool/guardrails/check_toolchain.dart
+          else
+            echo "::warning::No toolchain guard in this revision; skipping the check."
+          fi
+
       # Analysis is informational (infos/warnings do not fail the job) but real
       # compile errors must fail it. Never mask this step with `|| true`:
       # run 49709501758 shipped a type error past analysis because of that.

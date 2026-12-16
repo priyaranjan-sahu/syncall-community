@@ -66,6 +66,21 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      # Fails in seconds when a pinned AGP, Gradle wrapper or Kotlin plugin
+      # version is below the floor the installed Flutter SDK enforces. Flutter
+      # 3.50.3 raised that floor to AGP 9.1.1 while the project pinned 9.1.0,
+      # and nothing noticed until Gradle was already running on every platform.
+      # The guard reads the thresholds out of the SDK itself, so it keeps
+      # tracking Flutter automatically.
+      - name: Check Android toolchain compatibility
+        shell: bash
+        run: |
+          if [ -f tool/guardrails/check_toolchain.dart ]; then
+            dart run tool/guardrails/check_toolchain.dart
+          else
+            echo "::warning::No toolchain guard in this revision; skipping the check."
+          fi
+
   # ==========================================
   # 1. Windows Desktop Builder (x64)
   # ==========================================
