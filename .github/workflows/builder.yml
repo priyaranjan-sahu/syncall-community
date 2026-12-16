@@ -121,21 +121,129 @@ jobs:
       - name: Build Windows Executable
         run: flutter build windows --release
 
-      - name: Package Windows Binary
+      - name: Package Windows Portable Zip
         shell: pwsh
         run: |
           $ver = "${{ inputs.version || '1.0.0' }}"
-          $distDir = "dist"
-          New-Item -ItemType Directory -Path $distDir -Force | Out-Null
-          $zipName = "$distDir/SyncAll-v$ver-Windows-x64.zip"
-          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath $zipName -Force
-          Write-Host "Created $zipName"
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "dist\SyncAll-v$ver-Windows-x64.zip" -Force
+          Write-Host "Created dist\SyncAll-v$ver-Windows-x64.zip"
+
+      # A zip is not an installation experience: the user has to unzip somewhere,
+      # find the exe and create their own shortcut. Inno Setup produces a normal
+      # Windows setup wizard (Start Menu entry, uninstaller) that installs per
+      # user, so it never triggers a UAC prompt.
+      - name: Build Windows Installer
+        shell: pwsh
+        run: |
+          $ver = "${{ inputs.version || '1.0.0' }}"
+          $appDir = "build\windows\x64\runner\Release"
+          if (-not (Test-Path (Join-Path $appDir 'syncall.exe'))) {
+            throw "Windows build output not found in $appDir"
+          }
+
+          function Find-Iscc {
+            $candidates = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles(x86)}\Inno Setup 5\ISCC.exe"
+            )
+            foreach ($candidate in $candidates) {
+              if ($candidate -and (Test-Path $candidate)) { return $candidate }
+            }
+            $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($command) { return $command.Source }
+            return $null
+          }
+
+          $iscc = Find-Iscc
+          if (-not $iscc) {
+            Write-Host "Inno Setup not on this runner, installing it..."
+            choco install innosetup --no-progress -y | Out-Host
+            $iscc = Find-Iscc
+          }
+          if (-not $iscc) { throw "ISCC.exe was not found after installing Inno Setup" }
+
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+
+          $iss = @"
+          [Setup]
+          AppId={{8D2C4F1A-6B7E-4C3A-9E5D-1F2A3B4C5D6E}
+          AppName=SyncAll
+          AppVersion=$ver
+          AppVerName=SyncAll $ver
+          AppPublisher=SyncAll
+          DefaultDirName={autopf}\SyncAll
+          DefaultGroupName=SyncAll
+          DisableProgramGroupPage=yes
+          PrivilegesRequired=lowest
+          OutputDir=dist
+          OutputBaseFilename=SyncAll-v$ver-Windows-x64-Setup
+          SetupIconFile=windows\runner\resources\app_icon.ico
+          UninstallDisplayIcon={app}\syncall.exe
+          ArchitecturesAllowed=x64
+          ArchitecturesInstallIn64BitMode=x64
+          Compression=lzma2/max
+          SolidCompression=yes
+          WizardStyle=modern
+          MinVersion=10.0
+
+          [Languages]
+          Name: "english"; MessagesFile: "compiler:Default.isl"
+
+          [Tasks]
+          Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+
+          [Files]
+          Source: "$appDir\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+          [Icons]
+          Name: "{autoprograms}\SyncAll"; Filename: "{app}\syncall.exe"
+          Name: "{autodesktop}\SyncAll"; Filename: "{app}\syncall.exe"; Tasks: desktopicon
+
+          [Run]
+          Filename: "{app}\syncall.exe"; Description: "Launch SyncAll"; Flags: nowait postinstall skipifsilent
+          "@
+
+          Set-Content -Path installer.iss -Value $iss -Encoding UTF8
+          & $iscc installer.iss | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+          $setup = "dist\SyncAll-v$ver-Windows-x64-Setup.exe"
+          if (-not (Test-Path $setup)) { throw "Expected installer was not produced: $setup" }
+          Write-Host ("Installer size: {0:N1} MB" -f ((Get-Item $setup).Length / 1MB))
+
+      # Installing and uninstalling the artifact is the only way to know the
+      # wizard actually works. It is silent, per user and takes seconds.
+      - name: Verify Windows Installer installs and uninstalls
+        shell: pwsh
+        run: |
+          $ver = "${{ inputs.version || '1.0.0' }}"
+          $setup = (Resolve-Path "dist\SyncAll-v$ver-Windows-x64-Setup.exe").Path
+          $installDir = Join-Path $env:LOCALAPPDATA "Programs\SyncAll"
+
+          $install = Start-Process -FilePath $setup -Wait -PassThru -ArgumentList `
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=$env:TEMP\syncall-install.log"
+          if ($install.ExitCode -ne 0) { throw "Installer exited with code $($install.ExitCode)" }
+          if (-not (Test-Path (Join-Path $installDir 'syncall.exe'))) {
+            throw "Installer did not create $installDir\syncall.exe"
+          }
+          Write-Host "Installed to $installDir"
+
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (-not (Test-Path $uninstaller)) { throw "Installer did not create an uninstaller" }
+          $remove = Start-Process -FilePath $uninstaller -Wait -PassThru `
+            -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          if ($remove.ExitCode -ne 0) { throw "Uninstaller exited with code $($remove.ExitCode)" }
+          Write-Host "Uninstalled cleanly"
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SyncAll-Windows-x64
-          path: dist/SyncAll-*-Windows-x64.zip
+          path: |
+            dist/SyncAll-*-Windows-x64.zip
+            dist/SyncAll-*-Windows-x64-Setup.exe
           retention-days: 14
 
   # ==========================================
@@ -182,17 +290,148 @@ jobs:
       - name: Build Linux Bundle
         run: flutter build linux --release
 
-      - name: Package Linux Binary
+      - name: Package Linux Portable Tarball
         run: |
           ver="${{ inputs.version || '1.0.0' }}"
           mkdir -p dist
           tar -czvf "dist/SyncAll-v${ver}-Linux-x64.tar.gz" -C build/linux/x64/release/bundle .
 
+      # dpkg-deb ships with the runner, so the .deb is assembled straight from
+      # the release bundle with no packaging framework in between. It installs
+      # into /usr/lib/syncall with a wrapper in /usr/bin and a .desktop entry,
+      # which is what makes SyncAll show up in the application menu.
+      - name: Build Linux .deb Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ver="${{ inputs.version || '1.0.0' }}"
+          debver="$ver"
+          if ! echo "$debver" | grep -qE '^[0-9]'; then
+            # Debian versions must start with a digit; a tag like "nightly"
+            # becomes 0.0.0+nightly instead of failing the build.
+            debver="0.0.0+$debver"
+          fi
+
+          bundle=build/linux/x64/release/bundle
+          test -x "$bundle/syncall"
+          root="dist/deb/syncall_${ver}_amd64"
+          rm -rf "$root"
+          mkdir -p "$root/DEBIAN" \
+            "$root/usr/lib/syncall" \
+            "$root/usr/bin" \
+            "$root/usr/share/applications" \
+            "$root/usr/share/icons/hicolor/512x512/apps"
+
+          cp -r "$bundle"/. "$root/usr/lib/syncall/"
+          cat > "$root/usr/bin/syncall" <<'WRAPPER'
+          #!/bin/sh
+          exec /usr/lib/syncall/syncall "$@"
+          WRAPPER
+          chmod 0755 "$root/usr/bin/syncall"
+          cp web/icons/Icon-512.png "$root/usr/share/icons/hicolor/512x512/apps/syncall.png"
+          cat > "$root/usr/share/applications/syncall.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Name=SyncAll
+          Comment=Sync files with Google Drive, OneDrive, Dropbox, Mega and WebDAV
+          Exec=syncall
+          Icon=syncall
+          Terminal=false
+          Type=Application
+          Categories=Utility;Network;FileTransfer;
+          StartupWMClass=syncall
+          DESKTOP
+
+          size_kb=$(du -sk "$root/usr" | cut -f1)
+          cat > "$root/DEBIAN/control" <<CONTROL
+          Package: syncall
+          Version: $debver
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Maintainer: SyncAll <syncall@users.noreply.github.com>
+          Installed-Size: $size_kb
+          Depends: libgtk-3-0 | libgtk-3-0t64, libstdc++6, libc6
+          Description: SyncAll desktop client
+           Cross-platform file synchronization client.
+          CONTROL
+
+          dpkg-deb --build --root-owner-group "$root" "dist/SyncAll-v${ver}-Linux-x64.deb"
+          dpkg-deb --info "dist/SyncAll-v${ver}-Linux-x64.deb" | sed -n '1,20p'
+
+      # An AppImage is the "no install step" option for every other distro.
+      # The runner has no FUSE, so the packaging tool is run with
+      # APPIMAGE_EXTRACT_AND_RUN instead of being mounted.
+      - name: Build Linux AppImage
+        shell: bash
+        run: |
+          set -euo pipefail
+          ver="${{ inputs.version || '1.0.0' }}"
+          bundle=build/linux/x64/release/bundle
+          appdir=dist/appimage/SyncAll.AppDir
+          rm -rf "$appdir"
+          mkdir -p "$appdir"
+          cp -r "$bundle"/. "$appdir/"
+          cp web/icons/Icon-512.png "$appdir/syncall.png"
+          cat > "$appdir/syncall.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Name=SyncAll
+          Exec=AppRun
+          Icon=syncall
+          Type=Application
+          Categories=Utility;Network;FileTransfer;
+          Terminal=false
+          DESKTOP
+          cat > "$appdir/AppRun" <<'APPRUN'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/syncall" "$@"
+          APPRUN
+          chmod +x "$appdir/AppRun"
+
+          tool=dist/appimagetool-x86_64.AppImage
+          curl -fsSL -o "$tool" \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$tool"
+          APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream "$appdir" \
+            "dist/SyncAll-v${ver}-Linux-x64.AppImage"
+          chmod +x "dist/SyncAll-v${ver}-Linux-x64.AppImage"
+          ls -lh "dist/SyncAll-v${ver}-Linux-x64.AppImage"
+
+      # Installing the package and checking every shared library resolves is
+      # the only way to know the .deb actually runs on a clean machine.
+      - name: Verify Linux Packages Install
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y ./dist/SyncAll-v*-Linux-x64.deb
+          test -x /usr/bin/syncall
+          test -x /usr/lib/syncall/syncall
+          test -f /usr/share/applications/syncall.desktop
+          test -f /usr/share/icons/hicolor/512x512/apps/syncall.png
+          dpkg -s syncall | grep -E '^(Status|Version):'
+
+          missing=$(find /usr/lib/syncall -type f \( -name '*.so*' -o -name syncall \) -exec ldd {} + 2>/dev/null | grep 'not found' || true)
+          if [ -n "$missing" ]; then
+            echo "Unresolved shared libraries after installing the package:"
+            echo "$missing"
+            exit 1
+          fi
+          echo "No unresolved shared libraries."
+
+          sudo dpkg -r syncall
+          test ! -e /usr/bin/syncall
+
+          test -x dist/SyncAll-v*-Linux-x64.AppImage
+          file dist/SyncAll-v*-Linux-x64.AppImage
+
       - name: Upload Linux Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SyncAll-Linux-x64
-          path: dist/SyncAll-*-Linux-x64.tar.gz
+          path: |
+            dist/SyncAll-*-Linux-x64.tar.gz
+            dist/SyncAll-*-Linux-x64.deb
+            dist/SyncAll-*-Linux-x64.AppImage
           retention-days: 14
 
   # ==========================================
@@ -347,11 +586,47 @@ jobs:
           mkdir -p dist
           (cd build/macos/Build/Products/Release && zip -r "../../../../../dist/SyncAll-v${ver}-macOS.zip" syncall.app)
 
+      # A zip leaves the user to unzip and drag the app somewhere. The disk
+      # image opens as a window with the app next to an Applications shortcut,
+      # which is the install gesture macOS users expect.
+      - name: Build macOS Disk Image
+        run: |
+          set -euo pipefail
+          ver="${{ inputs.version || '1.0.0' }}"
+          staging=dist/dmg-staging
+          rm -rf "$staging"
+          mkdir -p "$staging"
+          app="build/macos/Build/Products/Release/syncall.app"
+          test -d "$app"
+          cp -R "$app" "$staging/SyncAll.app"
+          ln -s /Applications "$staging/Applications"
+          hdiutil create -volname "SyncAll $ver" -srcfolder "$staging" -ov -format UDZO \
+            "dist/SyncAll-v${ver}-macOS.dmg"
+
+      - name: Verify macOS Disk Image Mounts
+        run: |
+          set -euo pipefail
+          ver="${{ inputs.version || '1.0.0' }}"
+          dmg="dist/SyncAll-v${ver}-macOS.dmg"
+          mnt=dist/dmg-mnt
+          rm -rf "$mnt"
+          mkdir -p "$mnt"
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt"
+          trap 'hdiutil detach "$mnt" -quiet || true' EXIT
+          test -d "$mnt/SyncAll.app"
+          test -x "$mnt/SyncAll.app/Contents/MacOS/syncall"
+          test -L "$mnt/Applications"
+          echo "Disk image contains the app and an Applications shortcut."
+          hdiutil detach "$mnt" -quiet
+          trap - EXIT
+
       - name: Upload macOS Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SyncAll-macOS
-          path: dist/SyncAll-*-macOS.zip
+          path: |
+            dist/SyncAll-*-macOS.zip
+            dist/SyncAll-*-macOS.dmg
           retention-days: 14
 
   # ==========================================
@@ -389,11 +664,20 @@ jobs:
           echo "- **Runner**: GitHub Actions (Free Public Compute)" >> release-notes.md
           echo "" >> release-notes.md
           echo "**Included Application Packages:**" >> release-notes.md
-          echo "- Windows: SyncAll-v$ver-Windows-x64.zip" >> release-notes.md
-          echo "- Linux: SyncAll-v$ver-Linux-x64.tar.gz" >> release-notes.md
-          echo "- Android: SyncAll-v$ver-Android.apk" >> release-notes.md
-          echo "- Web: SyncAll-v$ver-Web.zip" >> release-notes.md
-          echo "- macOS: SyncAll-v$ver-macOS.zip" >> release-notes.md
+          echo "" >> release-notes.md
+          echo "| Platform | Installer | Portable |" >> release-notes.md
+          echo "| --- | --- | --- |" >> release-notes.md
+          echo "| Windows (x64) | \`SyncAll-v$ver-Windows-x64-Setup.exe\` | \`SyncAll-v$ver-Windows-x64.zip\` |" >> release-notes.md
+          echo "| macOS | \`SyncAll-v$ver-macOS.dmg\` | \`SyncAll-v$ver-macOS.zip\` |" >> release-notes.md
+          echo "| Linux (x64) | \`SyncAll-v$ver-Linux-x64.deb\`, \`SyncAll-v$ver-Linux-x64.AppImage\` | \`SyncAll-v$ver-Linux-x64.tar.gz\` |" >> release-notes.md
+          echo "| Android | \`SyncAll-v$ver-Android.apk\` | n/a |" >> release-notes.md
+          echo "| Web | n/a | \`SyncAll-v$ver-Web.zip\` |" >> release-notes.md
+          echo "" >> release-notes.md
+          echo "**Install notes:**" >> release-notes.md
+          echo "- Windows: run the Setup installer (installs per user, no admin prompt) or unzip the portable zip." >> release-notes.md
+          echo "- macOS: open the DMG and drag SyncAll to Applications. The build is not code-signed or notarised, so on first launch use right-click > Open, or run \`xattr -dr com.apple.quarantine /Applications/SyncAll.app\`." >> release-notes.md
+          echo "- Linux: \`sudo apt install ./SyncAll-v$ver-Linux-x64.deb\`, or \`chmod +x\` the AppImage and run it, or unpack the tarball anywhere." >> release-notes.md
+          echo "- Android: enable installation from unknown sources, then open the APK." >> release-notes.md
           echo "" >> release-notes.md
           echo "#### Cryptographic Checksums (SHA-256)" >> release-notes.md
           echo '```' >> release-notes.md
