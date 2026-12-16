@@ -586,7 +586,11 @@ jobs:
   build-macos:
     name: Build macOS Desktop
     needs: analyze
-    runs-on: macos-latest
+    # macos-latest is an arm64 runner and often sits in GitHub's queue for 15+
+    # minutes before failing to start. Intel runners have better capacity, and
+    # Flutter release builds are universal (x86_64 + arm64), so the DMG still
+    # runs natively on Apple Silicon.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - name: Checkout private source
@@ -654,6 +658,7 @@ jobs:
           test -d "$mnt/SyncAll.app"
           test -x "$mnt/SyncAll.app/Contents/MacOS/syncall"
           test -L "$mnt/Applications"
+          echo "Architectures: $(lipo -archs "$mnt/SyncAll.app/Contents/MacOS/syncall")"
           echo "Disk image contains the app and an Applications shortcut."
           hdiutil detach "$mnt" -quiet
           trap - EXIT
