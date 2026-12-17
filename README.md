@@ -10,6 +10,13 @@
 
 This repository (`syncall-community`) is the **public distribution portal and CI/CD runner repository** for SyncAll. It securely hosts automated testing, multi-platform artifact builds, release pipelines, and user documentation without exposing the proprietary core codebase.
 
+### Public website & legal pages
+
+- **App home page:** <https://priyaranjan-sahu.github.io/syncall-community/>
+- **Privacy Policy:** <https://priyaranjan-sahu.github.io/syncall-community/privacy.html>
+- **Terms of Service:** <https://priyaranjan-sahu.github.io/syncall-community/terms.html>
+- **Security policy:** [SECURITY.md](SECURITY.md)
+
 ---
 
 ## 🚀 Triggering Workflows Manually with Specific Branches

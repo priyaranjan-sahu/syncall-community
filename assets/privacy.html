@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — SyncAll</title>
+  <meta name="description" content="SyncAll Privacy Policy: how the app accesses, uses, stores, and protects your data, including Google user data and Limited Use disclosures.">
+  <meta name="theme-color" content="#0b63ce">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="SyncAll home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>SyncAll</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="https://github.com/priyaranjan-sahu/syncall-community/releases">Download</a>
+        <a href="privacy.html" aria-current="page">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="https://github.com/priyaranjan-sahu/syncall-community">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="wrap">
+      <article>
+        <h1>Privacy Policy</h1>
+        <p class="updated">Effective date: December 17, 2026 · Last updated: December 17, 2026</p>
+
+        <p>
+          This Privacy Policy explains how <strong>SyncAll</strong> (the
+          "App", "we", "us", or "our") handles information when you use the
+          SyncAll applications, this website, and related distribution pages
+          (together, the "Service"). SyncAll is a local-first file
+          synchronization tool. We do not operate a SyncAll account system or a
+          SyncAll cloud storage service, and we do not receive your files or
+          cloud-provider passwords.
+        </p>
+
+        <div class="toc">
+          <strong>Contents</strong>
+          <ol>
+            <li><a href="#data-we-access">Data we access</a></li>
+            <li><a href="#google-user-data">Google user data</a></li>
+            <li><a href="#how-we-use">How we use data</a></li>
+            <li><a href="#sharing">How we share data</a></li>
+            <li><a href="#storage">Storage and retention</a></li>
+            <li><a href="#security">Security</a></li>
+            <li><a href="#your-choices">Your choices and deletion</a></li>
+            <li><a href="#children">Children's privacy</a></li>
+            <li><a href="#international">International users</a></li>
+            <li><a href="#changes">Changes to this policy</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ol>
+        </div>
+
+        <h2 id="data-we-access">1. Data we access</h2>
+        <p>To provide file synchronization, the App may handle the following categories of data:</p>
+        <ul>
+          <li><strong>Cloud storage account information and OAuth tokens.</strong>
+            When you connect a provider such as Google Drive, Microsoft OneDrive,
+            Dropbox, MEGA, or an S3-compatible service, the provider returns
+            access tokens, refresh tokens, token expiry times, account
+            identifiers, and basic account or storage-quota details.</li>
+          <li><strong>File and folder information.</strong> Names, identifiers,
+            sizes, timestamps, checksums, MIME types, parent-folder
+            relationships, and other metadata needed to compare and synchronize
+            files.</li>
+          <li><strong>File contents.</strong> Files you choose to upload,
+            download, encrypt, or synchronize are transferred between your
+            device and the storage providers you select.</li>
+          <li><strong>App configuration.</strong> Sync rules, connection
+            settings, bandwidth preferences, optional OAuth client credentials
+            you enter, and local encryption keys.</li>
+          <li><strong>Local security data.</strong> Your vault passphrase, master
+            encryption key material, and the passphrase for an optional portable
+            connection file are handled on your device as described below.</li>
+        </ul>
+        <p>
+          We do not collect analytics, advertising identifiers, crash telemetry,
+          or usage tracking from the App. We do not operate a SyncAll server
+          that receives your files, file lists, or OAuth tokens.
+        </p>
+
+        <h2 id="google-user-data">2. Google user data</h2>
+        <p>
+          When you choose to connect Google Drive, SyncAll requests the
+          following Google OAuth scopes:
+        </p>
+        <ul>
+          <li><strong><code>https://www.googleapis.com/auth/drive.file</code></strong>
+            — to view, create, edit, download, upload, and delete the specific
+            Google Drive files and folders that you use with SyncAll.</li>
+          <li><strong><code>https://www.googleapis.com/auth/drive.metadata.readonly</code></strong>
+            — to view metadata (such as file and folder names, IDs, types,
+            sizes, timestamps, parent folders, and checksums) of files in your
+            Google Drive so SyncAll can browse and compare locations for
+            synchronization. This scope does not give SyncAll access to file
+            contents by itself; content access for SyncAll-managed files is
+            provided through the <code>drive.file</code> scope.</li>
+        </ul>
+        <p>
+          SyncAll sends requests directly from your device to Google's APIs
+          over HTTPS. The OAuth tokens and any OAuth client ID/secret you enter
+          are stored only in the App's local, encrypted vault on your device.
+          SyncAll does not transmit Google user data to any SyncAll-operated
+          server or to any third party for advertising, marketing, profiling,
+          or resale.
+        </p>
+        <div class="callout">
+          <strong>Limited Use disclosure.</strong> SyncAll's use and transfer to
+          any other app of information received from Google APIs will adhere to
+          the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google
+          API Services User Data Policy</a>, including the
+          <a href="https://developers.google.com/terms/api-services-user-data-policy#additional_requirements_for_specific_api_scopes">Limited
+          Use requirements</a>.
+        </div>
+        <p>
+          Google processes your Google account and Drive data under Google's own
+          privacy policy and terms. You can review and revoke SyncAll's access
+          at any time from your Google Account permissions page at
+          <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
+        </p>
+
+        <h2 id="how-we-use">3. How we use data</h2>
+        <p>Data is used only to provide and protect the features you request, including to:</p>
+        <ul>
+          <li>Sign you in to storage providers you choose and refresh access tokens.</li>
+          <li>List, browse, compare, upload, download, encrypt, decrypt, copy, move, and synchronize files and folders as directed by your sync rules and actions.</li>
+          <li>Show storage usage and connection health.</li>
+          <li>Store your settings, sync state, and optional encrypted backup of your connections on your device.</li>
+          <li>Maintain security, prevent unauthorized access, and diagnose local errors.</li>
+        </ul>
+        <p>
+          We do not use Google user data for advertising, sell it, use it to
+          determine creditworthiness, or use it to train or improve generalized
+          artificial-intelligence or machine-learning models. We do not allow
+          humans to read your Google user data, except as necessary for security
+          purposes, to comply with applicable law or a valid legal request, or
+          with your affirmative consent for a specific item.
+        </p>
+
+        <h2 id="sharing">4. How we share data</h2>
+        <p>
+          We do not sell your personal data. We do not share data with third
+          parties except in these limited situations:
+        </p>
+        <ul>
+          <li><strong>Storage providers you choose.</strong> When you configure a
+            sync or transfer, SyncAll communicates directly with the providers
+            involved (for example, Google Drive, OneDrive, Dropbox, MEGA, or your
+            S3-compatible endpoint) as necessary to carry out your request.</li>
+          <li><strong>Optional portable connection file.</strong> If you export
+            connections, SyncAll creates a locally encrypted file protected by a
+            passphrase you choose. You decide whether to copy or share it.</li>
+          <li><strong>Legal requirements.</strong> We may disclose information if
+            we are required to do so by applicable law or valid legal process.
+            Because we do not operate a server holding your files or tokens,
+            SyncAll generally has no such data to disclose.</li>
+          <li><strong>With your consent.</strong> We may share information when
+            you ask us to or affirmatively consent to a specific disclosure.</li>
+        </ul>
+
+        <h2 id="storage">5. Storage and retention</h2>
+        <p>
+          SyncAll stores configuration, OAuth tokens, account names, sync
+          baselines, and encryption keys in a local vault on your device. On
+          Windows, macOS, and Linux the vault is stored in your user application
+          data directory; on Android and iOS it is stored in the App's private
+          storage. The vault is encrypted at rest. Some settings, such as a
+          connectivity or read-only preference, may be stored in local startup
+          storage on the device.
+        </p>
+        <p>
+          We keep data only on your device and only for as long as you use the
+          App or keep a file you exported. You can remove connected accounts
+          inside SyncAll, which deletes or replaces their stored credentials.
+          Uninstalling the App or clearing its app data removes the local vault
+          and sync state from that device. Any exported portable connection file
+          or backup copy remains on your storage until you delete it.
+        </p>
+        <p>
+          Data held by your cloud storage provider is retained according to that
+          provider's policies. Deleting the App does not delete files stored in
+          your Google Drive or other cloud accounts.
+        </p>
+
+        <h2 id="security">6. Security</h2>
+        <p>
+          SyncAll is designed with a zero-knowledge, client-side security model:
+        </p>
+        <ul>
+          <li>OAuth tokens and client credentials are stored in an encrypted local vault.</li>
+          <li>Optional file encryption uses chunked AES-256-CBC with an HMAC-SHA256 authentication envelope, with keys managed on your device.</li>
+          <li>Portable connection files are encrypted with a key derived from your passphrase using PBKDF2-HMAC-SHA256, then protected with AES-256-CBC and HMAC-SHA256.</li>
+          <li>Network calls to cloud providers use HTTPS, and the OAuth loopback listener accepts only local loopback connections and verifies a random state value.</li>
+        </ul>
+        <p>
+          No method of electronic storage or transmission is completely secure.
+          You are responsible for protecting your device, your passphrases, and
+          any exported connection files. Because encryption keys and passphrases
+          are not sent to us, we cannot recover them or decrypt your data if you
+          lose them.
+        </p>
+
+        <h2 id="your-choices">7. Your choices and deletion</h2>
+        <ul>
+          <li><strong>Disconnect a provider:</strong> remove the account in SyncAll's account settings to delete its stored tokens from your device.</li>
+          <li><strong>Revoke access:</strong> for Google, visit <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>; for other providers, use that provider's connected-apps or permissions page.</li>
+          <li><strong>Delete local data:</strong> uninstall the App or clear its app data to remove the local vault and sync state from a device.</li>
+          <li><strong>Exported files:</strong> delete any portable connection file or backup copy you created.</li>
+          <li><strong>Questions or requests:</strong> contact us through the project's public issue tracker or security advisory channel listed below. Because we do not hold a copy of your data on a server, we may be unable to access or delete device-local data for you, but we can help you locate and remove it.</li>
+        </ul>
+
+        <h2 id="children">8. Children's privacy</h2>
+        <p>
+          SyncAll is not directed to children under 13 (or the minimum age
+          required in your jurisdiction). We do not knowingly collect personal
+          information from children. If you believe a child has used the Service
+          in violation of this policy, please contact us.
+        </p>
+
+        <h2 id="international">9. International users</h2>
+        <p>
+          SyncAll processes data locally on your device and sends it directly to
+          the storage providers you choose. Those providers may process data in
+          other countries according to their own policies. If you contact us
+          through GitHub, GitHub processes that communication under its own
+          privacy policy.
+        </p>
+
+        <h2 id="changes">10. Changes to this policy</h2>
+        <p>
+          We may update this Privacy Policy to reflect changes in the App,
+          legal requirements, or provider policies. We will post the updated
+          policy on this page and change the "Last updated" date above. Where
+          changes are material, we will take reasonable steps to make them
+          visible. Your continued use of the Service after an update means you
+          accept the updated policy.
+        </p>
+
+        <h2 id="contact">11. Contact</h2>
+        <p>
+          For privacy questions, deletion help, or other concerns, contact the
+          SyncAll maintainers through:
+        </p>
+        <ul>
+          <li>Public issue tracker: <a href="https://github.com/priyaranjan-sahu/syncall-community/issues">github.com/priyaranjan-sahu/syncall-community/issues</a></li>
+          <li>Private security report: <a href="https://github.com/priyaranjan-sahu/syncall-community/security/advisories/new">github.com/priyaranjan-sahu/syncall-community/security/advisories/new</a></li>
+        </ul>
+        <p>
+          Please do not include Google user data, OAuth tokens, passwords, or
+          encryption keys in a public issue.
+        </p>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>© 2026 SyncAll. All rights reserved.</span>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="https://github.com/priyaranjan-sahu/syncall-community">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
