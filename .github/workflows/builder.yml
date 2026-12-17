@@ -119,7 +119,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Windows Executable
-        run: flutter build windows --release
+        run: flutter build windows --release --dart-define=SYNCALL_GOOGLE_CLIENT_ID=${{ secrets.SYNCALL_GOOGLE_CLIENT_ID }} --dart-define=SYNCALL_GOOGLE_CLIENT_SECRET=${{ secrets.SYNCALL_GOOGLE_CLIENT_SECRET }}
 
       - name: Package Windows Portable Zip
         shell: pwsh
@@ -288,7 +288,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Linux Bundle
-        run: flutter build linux --release
+        run: flutter build linux --release --dart-define=SYNCALL_GOOGLE_CLIENT_ID=${{ secrets.SYNCALL_GOOGLE_CLIENT_ID }} --dart-define=SYNCALL_GOOGLE_CLIENT_SECRET=${{ secrets.SYNCALL_GOOGLE_CLIENT_SECRET }}
 
       - name: Package Linux Portable Tarball
         run: |
@@ -498,7 +498,7 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             echo "::group::Attempt $attempt of 3"
-            if flutter build apk --release 2>&1 | tee apk_build.log; then
+            if flutter build apk --release --dart-define=SYNCALL_GOOGLE_CLIENT_ID=${{ secrets.SYNCALL_GOOGLE_CLIENT_ID }} --dart-define=SYNCALL_GOOGLE_CLIENT_SECRET=${{ secrets.SYNCALL_GOOGLE_CLIENT_SECRET }} 2>&1 | tee apk_build.log; then
               echo "::endgroup::"
               exit 0
             fi
@@ -565,7 +565,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Web Target
-        run: flutter build web --release
+        run: flutter build web --release --dart-define=SYNCALL_GOOGLE_CLIENT_ID=${{ secrets.SYNCALL_GOOGLE_CLIENT_ID }} --dart-define=SYNCALL_GOOGLE_CLIENT_SECRET=${{ secrets.SYNCALL_GOOGLE_CLIENT_SECRET }}
 
       - name: Package Web Archive
         run: |
@@ -620,7 +620,7 @@ jobs:
         run: flutter pub get
 
       - name: Build macOS App
-        run: flutter build macos --release
+        run: flutter build macos --release --dart-define=SYNCALL_GOOGLE_CLIENT_ID=${{ secrets.SYNCALL_GOOGLE_CLIENT_ID }} --dart-define=SYNCALL_GOOGLE_CLIENT_SECRET=${{ secrets.SYNCALL_GOOGLE_CLIENT_SECRET }}
 
       - name: Package macOS App
         run: |
